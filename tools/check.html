@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>Site check</title>
+<!-- Needs a local web server. Example: tools/check.html?w=375&only=0,1 -->
+<body style="margin:0">
+<script>
+const q = new URLSearchParams(location.search), f = document.createElement('iframe'), errors = [];
+f.style.cssText = `border:0;height:800px;width:${q.get('w') || 1280}px`;
+f.src = '../index.html';
+f.onload = async () => {
+  const w = f.contentWindow;
+  w.addEventListener('error', (e) => errors.push(e.message));
+  w.console.error = (...a) => errors.push(a.join(' '));
+  const s = w.document.createElement('script');
+  s.src = 'tools/browser-check.js';
+  w.document.head.append(s);
+  await new Promise((r) => { s.onload = r; });
+  let out;
+  try { out = await w.checkSite(q.get('only')?.split(',').map(Number)); } catch (e) { out = { crashed: e.stack }; }
+  const pre = document.createElement('pre');
+  pre.textContent = 'RESULT ' + JSON.stringify({ ...out, errors }, null, 1);
+  document.body.replaceChildren(pre);
+  document.title = 'done';
+};
+document.body.append(f);
+</script>
